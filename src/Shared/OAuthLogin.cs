@@ -39,7 +39,9 @@ internal sealed class OAuthLogin<TToken>(Func<TToken?> load, Action<TToken?> sav
 	}
 
 	/// <summary>The current access token, refreshed first if it has expired; null if signed out.</summary>
-	public async Task<string?> GetAccessTokenAsync()
+	/// <param name="rejected">A token the service turned down (401) before it expired: refreshed too, unless another
+	/// request has already replaced it.</param>
+	public async Task<string?> GetAccessTokenAsync(string? rejected = null)
 	{
 		await _lock.WaitAsync();
 		try
@@ -49,12 +51,19 @@ internal sealed class OAuthLogin<TToken>(Func<TToken?> load, Action<TToken?> sav
 				return null;
 			}
 
-			if (auth.ExpiresAt <= DateTimeOffset.UtcNow.AddMinutes(1))
+			if (auth.ExpiresAt <= DateTimeOffset.UtcNow.AddMinutes(1) || auth.AccessToken == rejected)
 			{
 				try
 				{
 					auth = await refresh(auth.RefreshToken);
 					save(auth);
+				}
+				catch (FlurlHttpException ex) when (ex.StatusCode is 400 or 401)
+				{
+					// The refresh token was revoked or has expired (invalid_grant): only signing in again helps.
+					logger.LogWarning(ex, "The {Service} login was revoked; signing out", service);
+					save(null);
+					return null;
 				}
 				catch (Exception ex)
 				{

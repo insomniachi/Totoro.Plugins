@@ -51,18 +51,33 @@ internal sealed class ShikimoriSession(IModuleSettings<Settings> settings, ILogg
 	private static string BuildMetadata(string key) =>
 		typeof(ShikimoriSession).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == key)?.Value ?? "";
 
-	/// <summary>A request to <paramref name="path"/>, with the user's (current) token if they're signed in.</summary>
-	public async Task<IFlurlRequest> RequestAsync(string path)
+	/// <summary>
+	/// Sends a request to <paramref name="path"/>, with the user's (current) token if they're signed in. If Shikimori
+	/// turns the token down before it expires, it's refreshed and the request sent once more.
+	/// </summary>
+	private async Task<IFlurlResponse> SendAsync(string path, Func<IFlurlRequest, Task<IFlurlResponse>> send)
+	{
+		var token = await _login.GetAccessTokenAsync();
+		try
+		{
+			return await send(Request(path, token));
+		}
+		catch (FlurlHttpException ex) when (ex.StatusCode == 401 && token is not null)
+		{
+			return await send(Request(path, await _login.GetAccessTokenAsync(rejected: token)));
+		}
+	}
+
+	private static IFlurlRequest Request(string path, string? token)
 	{
 		var request = new Url(Site).AppendPathSegment(path).WithHeader("User-Agent", AppName);
-		return await GetTokenAsync() is { } token ? request.WithOAuthBearerToken(token) : request;
+		return token is null ? request : request.WithOAuthBearerToken(token);
 	}
 
 	/// <summary>Runs a GraphQL query and reads its <paramref name="field"/>. Throws if Shikimori reports an error.</summary>
 	public async Task<T> QueryAsync<T>(string query, string field, CancellationToken ct = default)
 	{
-		var request = await RequestAsync("api/graphql");
-		var response = await request.PostJsonAsync(new { query }, cancellationToken: ct).ReceiveString();
+		var response = await (await SendAsync("api/graphql", x => x.PostJsonAsync(new { query }, cancellationToken: ct))).GetStringAsync();
 		var json = JsonNode.Parse(response);
 		if (json?["errors"] is JsonArray { Count: > 0 } errors)
 		{
@@ -78,8 +93,7 @@ internal sealed class ShikimoriSession(IModuleSettings<Settings> settings, ILogg
 	/// <param name="rateId">The entry to change; null to add one.</param>
 	public async Task<ShikiUserRate?> SendRateAsync(long? rateId, Func<IFlurlRequest, Task<IFlurlResponse>> send)
 	{
-		var request = await RequestAsync(rateId is { } id ? $"api/v2/user_rates/{id}" : "api/v2/user_rates");
-		var json = await (await send(request)).GetStringAsync();
+		var json = await (await SendAsync(rateId is { } id ? $"api/v2/user_rates/{id}" : "api/v2/user_rates", send)).GetStringAsync();
 		return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<ShikiUserRate>(json, s_rest);
 	}
 
@@ -113,8 +127,6 @@ internal sealed class ShikimoriSession(IModuleSettings<Settings> settings, ILogg
 		await _login.SetAsync(token);
 		_userId = null;
 	}
-
-	private Task<string?> GetTokenAsync() => _login.GetAccessTokenAsync();
 
 	private static Task<ShikimoriToken> RequestTokenAsync(object body) =>
 		OAuthLogin<ShikimoriToken>.RequestAsync(new Url(Site).AppendPathSegments("oauth", "token").WithHeader("User-Agent", AppName), body,
