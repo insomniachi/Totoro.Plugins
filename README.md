@@ -10,12 +10,12 @@ Plugins in this repository are dynamically loaded at runtime into an isolated `A
 
 ### Anime streaming
 
-Status comes from each provider's live test (search, episodes, streams; in WebView2, as Totoro runs them, for plugins that load pages in a browser), run weekly by [Check Providers](https://github.com/insomniachi/Totoro.Plugins/actions/workflows/check-providers.yml). Last checked: <!-- provider-check -->2026-12-07<!-- /provider-check -->.
+Status comes from each provider's live test (search, episodes, streams; in WebView2, as Totoro runs them, for plugins that load pages in a browser), run weekly by [Check Providers](https://github.com/insomniachi/Totoro.Plugins/actions/workflows/check-providers.yml). Last checked: <!-- provider-check -->2026-12-08<!-- /provider-check -->.
 
 | Plugin | ID | Description | Status |
 |---|---|---|---|
 | **AnimePahe** (`Totoro.Plugins.AnimePahe`) | `5c2f8e1a-7d43-4b96-a0e5-3f9c1b6d8a27` | Search, episodes, and stream link extraction via `animepahe.pw`. | ⚠️ Unverified (site blocks the check) |
-| **ReAnime** (`Totoro.Plugins.ReAnime`) | `1d572b0b-9185-4679-86d7-5e6dfa1bcdcd` | Search, episodes, and FlixCloud file links via `reanime.cz`. | ❌ Broken |
+| **ReAnime** (`Totoro.Plugins.ReAnime`) | `1d572b0b-9185-4679-86d7-5e6dfa1bcdcd` | Search, episodes, and FlixCloud file links via `reanime.cz`. | ✅ Working |
 | **KickAssAnime** (`Totoro.Plugins.KickAssAnime`) | `6da3925f-e703-4f69-9999-c17d6fc7942f` | Search, episodes, and HLS/DASH streams with subtitles via `kaa.lt`. | ✅ Working |
 | **AniPM** (`Totoro.Plugins.AniPM`) | `d3180556-f773-4265-ac9d-b3f3be98ce6a` | Search (also by AniList id), episodes, and soft-sub, hard-sub and dub HLS streams with intro/outro times via `ani.pm`, played through a local proxy. | ✅ Working |
 | **Gotaku** (`Totoro.Plugins.Gotaku`) | `45389725-d0a0-4426-87b0-255e86901fc8` | Search, episodes, and decrypted HLS streams (soft sub, hard sub, dub) with intro/outro times via `gotaku.to`. | ✅ Working |
