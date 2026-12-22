@@ -14,10 +14,11 @@ using Totoro.Plugins.RealDebrid;
 using Totoro.Plugins.SubsPlease;
 using Totoro.Plugins.TorBox;
 using Totoro.Plugins.TsukiHime;
+using Xunit.Abstractions;
 
 namespace Totoro.Plugins.Tests;
 
-public class PluginVerificationTests
+public class PluginVerificationTests(ITestOutputHelper output)
 {
 	private sealed record PluginManifestDto(
 		[property: JsonPropertyName("id")] Guid Id,
@@ -107,10 +108,10 @@ public class PluginVerificationTests
 	public Task AnimePaheProvider_Live_SearchesListsAndFindsStreams() =>
 		SearchListsAndFindsStreamsAsync(new AnimePaheModule(), AnimePaheModule.Id, "Sousou no Frieren");
 
-	private static async Task SearchListsAndFindsStreamsAsync(Core.Modules.IModule module, Guid id, string query)
+	private async Task SearchListsAndFindsStreamsAsync(Core.Modules.IModule module, Guid id, string query)
 	{
 		var services = new ServiceCollection();
-		services.AddLogging();
+		services.AddTestLogging(output);
 		// A browser, as Totoro gives plugins, for those that load pages in one.
 		services.AddSingleton<Totoro.Core.Web.IWebPageLoader>(BrowserPageLoader.Shared);
 		module.ConfigureServices(services);
@@ -149,7 +150,7 @@ public class PluginVerificationTests
 	{
 		var module = new KickAssAnimeModule();
 		var services = new ServiceCollection();
-		services.AddLogging();
+		services.AddTestLogging(output);
 		module.ConfigureServices(services);
 
 		var sp = services.BuildServiceProvider();
@@ -158,6 +159,10 @@ public class PluginVerificationTests
 
 		var shows = await provider.SearchAsync("Sousou no Frieren", CancellationToken.None);
 		Assert.Equal("sousou-no-frieren-2d15", shows[0].Id);
+
+		// Settings saved with the site's old address work too.
+		provider.UseSettings(new Totoro.Plugins.KickAssAnime.Settings { Site = "https://kaa.lt" });
+		Assert.NotEmpty(await provider.SearchAsync("Sousou no Frieren", CancellationToken.None));
 
 		var episodes = await provider.GetEpisodesAsync(shows[0].Id, CancellationToken.None);
 		Assert.Equal(28, episodes.Count);
@@ -209,7 +214,7 @@ public class PluginVerificationTests
 	{
 		var module = new GotakuModule();
 		var services = new ServiceCollection();
-		services.AddLogging();
+		services.AddTestLogging(output);
 		module.ConfigureServices(services);
 
 		var sp = services.BuildServiceProvider();
@@ -276,7 +281,7 @@ public class PluginVerificationTests
 	{
 		var module = new AniPMModule();
 		var services = new ServiceCollection();
-		services.AddLogging();
+		services.AddTestLogging(output);
 		services.AddSingleton<Totoro.Core.Web.IWebPageLoader, CurlWebPageLoader>();
 		module.ConfigureServices(services);
 
@@ -321,7 +326,7 @@ public class PluginVerificationTests
 	{
 		var module = new ReAnimeModule();
 		var services = new ServiceCollection();
-		services.AddLogging();
+		services.AddTestLogging(output);
 		module.ConfigureServices(services);
 
 		var sp = services.BuildServiceProvider();
@@ -400,7 +405,7 @@ public class PluginVerificationTests
 	{
 		var module = new TsukiHimeModule();
 		var services = new ServiceCollection();
-		services.AddLogging();
+		services.AddTestLogging(output);
 		module.ConfigureServices(services);
 
 		var provider = services.BuildServiceProvider().GetRequiredKeyedService<IAnimeProvider>(TsukiHimeModule.Id);

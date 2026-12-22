@@ -23,6 +23,8 @@ jobs:
       uses: actions/checkout@v7
       with:
         path: Totoro.Plugins
+        # The branch tip, not the commit that triggered the run, so a re-run doesn't conflict with the status it already pushed.
+        ref: ${{ github.ref_name }}
 
     # Beside this repository, so the plugins build against it as they do locally.
     - name: Checkout Totoro Core

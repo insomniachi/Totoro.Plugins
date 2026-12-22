@@ -39,7 +39,7 @@ public sealed class Settings : DataContainerConfig
 {
 	[DisplayName("Site")]
 	[Description("KickAssAnime's address. Change it if the site has moved (its other addresses only redirect to it, and can't search).")]
-	public string Site { get; set; } = "https://kaa.lt";
+	public string Site { get; set; } = "https://kaa.al";
 
 	[DisplayName("Audio")]
 	[Description("The episodes listed and played first. A show without the dub has the original.")]

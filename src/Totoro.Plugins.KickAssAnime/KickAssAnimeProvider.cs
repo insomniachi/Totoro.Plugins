@@ -31,9 +31,10 @@ public sealed partial class KickAssAnimeProvider(
 		_settings = (Settings)settings;
 	}
 
-	private string Site => Uri.TryCreate(_settings.Site.Trim().TrimEnd('/'), UriKind.Absolute, out var site)
+	// Settings saved before the site moved still have kaa.lt, which only redirects (and a redirected search fails).
+	private string Site => Uri.TryCreate(_settings.Site.Trim().TrimEnd('/'), UriKind.Absolute, out var site) && site.Host != "kaa.lt"
 		? site.ToString().TrimEnd('/')
-		: "https://kaa.lt";
+		: "https://kaa.al";
 
 	public async Task<List<ProviderShow>> SearchAsync(string query, CancellationToken ct)
 	{
